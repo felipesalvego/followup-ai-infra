@@ -1,0 +1,76 @@
+{
+  "name": "WhatsApp Lead Capture",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.start",
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook/evolution",
+        "responseMode": "responseNode"
+      },
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [450, 300],
+      "webhookId": "evolution-whatsapp"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Evolution webhook\nconst body = $input.first().json.body;\n\nreturn [{\n  json: {\n    event: body.event,\n    sender: body.data.sender,\n    senderName: body.data.senderName,\n    message: body.data.message,\n    instance: body.instance\n  }\n}];"
+      },
+      "name": "Parse Message",
+      "type": "n8n-nodes-base.code",
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:3000/webhook/whatsapp",
+        "body": {
+          "event": "={{ $json.event }}",
+          "data": {
+            "sender": "={{ $json.sender }}",
+            "senderName": "={{ $json.senderName }}",
+            "message": "={{ $json.message }}"
+          },
+          "instance": "={{ $json.instance }}"
+        }
+      },
+      "name": "Send to API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"success\": true}"
+      },
+      "name": "Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [[{"node": "WhatsApp Webhook", "type": "main", "index": 0}]]
+    },
+    "WhatsApp Webhook": {
+      "main": [[{"node": "Parse Message", "type": "main", "index": 0}]]
+    },
+    "Parse Message": {
+      "main": [[{"node": "Send to API", "type": "main", "index": 0}]]
+    },
+    "Send to API": {
+      "main": [[{"node": "Response", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}
